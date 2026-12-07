@@ -9,9 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous" defer></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='telekinesis.css') }}">
 </head>
@@ -342,10 +341,9 @@
 
       let hands = null;
       let cameraStream = null;
-      let cameraLoopId = null;
+      let isCameraRunning = false;
       let cameraStarting = false;
       let lastCameraFrameAt = 0;
-      let lastHandSendAt = 0;
       let snapCloseAt = 0;
       let snapUntil = 0;
       let snapCooldownUntil = 0;
@@ -1180,10 +1178,7 @@
       }
 
       function releaseCamera() {
-        if (cameraLoopId) {
-          window.cancelAnimationFrame(cameraLoopId);
-          cameraLoopId = null;
-        }
+        isCameraRunning = false;
         if (cameraStream) {
           cameraStream.getTracks().forEach((track) => track.stop());
           cameraStream = null;
@@ -1223,22 +1218,6 @@
         }
       }
 
-      async function cameraLoop(now) {
-        if (!cameraStream || !hands) return;
-
-        if (!lastHandSendAt || now - lastHandSendAt >= 50) {
-          lastHandSendAt = now;
-          const video = document.getElementById("input_video");
-          if (video) {
-            try {
-              await hands.send({ image: video });
-            } catch (error) {}
-          }
-        }
-
-        cameraLoopId = window.requestAnimationFrame(cameraLoop);
-      }
-
       async function startCamera() {
         if (!telekinesisEnabled || cameraStream || cameraStarting) return;
 
@@ -1249,9 +1228,6 @@
         cameraStarting = true;
         if (status) status.textContent = "";
         if (cameraBtn) cameraBtn.classList.add("d-none");
-
-        const originalAlert = window.alert;
-        window.alert = function () {};
 
         try {
           if (typeof Hands === "undefined") {
@@ -1266,7 +1242,8 @@
 
           hands = new Hands({
             locateFile: (file) =>
-              "https://cdn.jsdelivr.net/npm/@mediapipe/hands/" + file,
+              "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" +
+              file,
           });
           hands.setOptions({
             maxNumHands: 1,
@@ -1277,18 +1254,41 @@
           hands.onResults(onCameraResults);
 
           cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              width: { ideal: 480 },
-              height: { ideal: 360 },
-            },
+            video: { width: 640, height: 480 },
             audio: false,
           });
           video.srcObject = cameraStream;
+
+          if (video.readyState < 1) {
+            await new Promise((resolve) => {
+              video.onloadedmetadata = () => {
+                video.onloadedmetadata = null;
+                resolve();
+              };
+            });
+          }
+
           await video.play();
 
+          async function detectLoop() {
+            if (!isCameraRunning) return;
+
+            if (video.readyState >= 2) {
+              try {
+                await hands.send({ image: video });
+              } catch (error) {
+                console.error("MediaPipe error:", error);
+              }
+            }
+
+            if (isCameraRunning) {
+              window.requestAnimationFrame(detectLoop);
+            }
+          }
+
+          isCameraRunning = true;
           lastCameraFrameAt = 0;
-          lastHandSendAt = 0;
-          cameraLoopId = window.requestAnimationFrame(cameraLoop);
+          window.requestAnimationFrame(detectLoop);
 
           if (label) {
             label.textContent = "Рука не найдена";
@@ -1306,7 +1306,6 @@
         } catch (error) {
           showCameraError(error, status, label, cameraBtn);
         } finally {
-          window.alert = originalAlert;
           cameraStarting = false;
         }
       }
