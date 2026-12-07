@@ -1,0 +1,293 @@
+html {
+  scrollbar-gutter: stable;
+}
+
+.tk-page {
+  overflow-x: hidden;
+}
+
+body.is-scattered {
+  overflow: hidden;
+}
+
+#particles-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tk-scene {
+  position: relative;
+}
+
+.tk-content {
+  position: relative;
+  z-index: 1;
+  transition: opacity 0.4s ease-out;
+}
+
+.tk-scene.is-scattered .tk-content {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tk-scene.is-crossfading .tk-content {
+  z-index: 55;
+}
+
+.secret-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease-out;
+}
+
+.tk-scene.is-scattered .secret-layer {
+  opacity: 1;
+}
+
+.secret-card {
+  width: min(520px, 90vw);
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 0%, rgba(79, 156, 249, 0.12), transparent 65%), var(--surface);
+  box-shadow: 0 30px 80px -50px #000000;
+  text-align: center;
+}
+
+.secret-avatar {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 1.1rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.secret-avatar--letter {
+  color: var(--accent);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.secret-eyebrow {
+  margin: 0 0 0.4rem;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.secret-title {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.secret-text {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.tk-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.08);
+  color: #4ade80;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tk-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 10px #4ade80;
+  animation: tk-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tk-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.82); }
+}
+
+.tk-auth-note {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+}
+
+.tk-auth-note a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.tk-auth-note a:hover {
+  text-decoration: underline;
+}
+
+.tk-camera {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  width: 260px;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px -30px #000000;
+}
+
+.tk-camera-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.tk-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f87171;
+  box-shadow: 0 0 10px #f87171;
+  animation: tk-pulse 1.4s ease-in-out infinite;
+}
+
+#gestureLabel[data-gesture="fist"] {
+  color: #fbbf24;
+}
+
+#gestureLabel[data-gesture="open"] {
+  color: #4ade80;
+}
+
+#gestureLabel[data-gesture="snap"] {
+  color: #c4b5fd;
+}
+
+#gestureLabel[data-gesture="off"] {
+  color: var(--muted);
+}
+
+.tk-mic {
+  margin-top: 0.4rem;
+}
+
+.tk-power {
+  margin-top: 0.2rem;
+  margin-bottom: 0.55rem;
+}
+
+.tk-power:hover {
+  border-color: #f87171;
+}
+
+.tk-camera-live {
+  display: block;
+}
+
+.tk-camera.is-off .tk-camera-live {
+  display: none;
+}
+
+.tk-camera.is-off .tk-live-dot {
+  background: var(--muted);
+  box-shadow: none;
+  animation: none;
+}
+
+.tk-input-video {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0.01;
+  pointer-events: none;
+}
+
+.tk-camera-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #06080c;
+  object-fit: cover;
+}
+
+.tk-camera-status {
+  margin: 0.35rem 0 0;
+  color: #fbbf24;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.tk-manual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tk-manual:hover {
+  border-color: var(--accent);
+}
+
+.tk-camera-hint {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+@media (max-width: 767.98px) {
+  .tk-camera {
+    width: 210px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .tk-camera {
+    right: 0.6rem;
+    bottom: 0.6rem;
+    width: 180px;
+  }
+
+  .tk-camera-hint {
+    display: none;
+  }
+}

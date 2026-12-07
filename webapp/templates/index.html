@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тайманов Балкан - Личный сайт</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='telekinesis.css') }}">
+</head>
+<body class="tk-page">
+  {% set display_name = (user.first_name ~ ' ' ~ user.last_name).strip() if user else 'Тайманов Балкан' %}
+
+  <nav class="navbar navbar-expand-lg fixed-top app-navbar">
+    <div class="container-xl">
+      <a href="#top" class="navbar-brand brand">Тайманов Балкан</a>
+
+      <div class="d-flex align-items-center gap-2 order-lg-3">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему">
+          <i class="bi bi-moon-stars-fill" data-theme-icon="dark"></i>
+          <i class="bi bi-sun-fill d-none" data-theme-icon="light"></i>
+        </button>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Открыть меню">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+
+      <div class="collapse navbar-collapse order-lg-2" id="mainNav">
+        <ul class="navbar-nav mx-lg-auto gap-lg-1">
+          <li class="nav-item"><a class="nav-link" href="#about">О себе</a></li>
+          <li class="nav-item"><a class="nav-link" href="#projects">Проекты</a></li>
+          <li class="nav-item"><a class="nav-link" href="#notes">В разработке</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contacts">Контакты</a></li>
+          {% if user %}
+            <li class="nav-item"><span class="nav-link">{{ display_name }}</span></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('logout') }}">Выйти</a></li>
+          {% else %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Войти через Яндекс</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="tk-scene" id="scene">
+
+      <div class="secret-layer" aria-hidden="true">
+        <div class="secret-card">
+          {% if user and user.avatar_url %}
+            <img src="{{ user.avatar_url }}" alt="{{ user.first_name }}" class="secret-avatar" referrerpolicy="no-referrer">
+          {% elif user %}
+            <span class="secret-avatar secret-avatar--letter">{{ user.first_name[0] }}</span>
+          {% else %}
+            <span class="secret-avatar secret-avatar--letter">?</span>
+          {% endif %}
+
+          {% if user %}
+            <p class="secret-eyebrow">Секретный уровень</p>
+            <h2 class="secret-title">Секретный доступ для {{ display_name }}</h2>
+            <p class="secret-text muted">
+              Ты разобрал портфолио по кусочкам и нашёл то, что было скрыто под карточками.
+            </p>
+          {% else %}
+            <p class="secret-eyebrow">Секретный уровень</p>
+            <h2 class="secret-title">Секретный доступ</h2>
+            <p class="secret-text muted">Войди через Яндекс, чтобы узнать, что здесь спрятано.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="tk-content" id="grid">
+
+        <section class="hero">
+          <div class="container-xl">
+            <div class="row align-items-center g-4 g-lg-5">
+
+              <div class="col-lg-7">
+                <p class="meta">СПбГУ · Программная инженерия</p>
+                <h1 class="hero-title">Тайманов <span class="accent-text">Балкан</span></h1>
+                <p class="hero-lead">
+                  Студент факультета математики и механики. Интересуюсь системным
+                  программированием, машинным обучением и математическим анализом.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                  <a href="#projects" class="btn-primary-custom">Смотреть проекты</a>
+                  <a href="https://github.com/taymanov-bn" target="_blank" rel="noopener noreferrer" class="btn-outline-custom">
+                    <i class="bi bi-github"></i>
+                    GitHub
+                  </a>
+                  {% if not user %}
+                    <a href="{{ url_for('login') }}" class="btn-outline-custom">
+                      <i class="bi bi-hand-index-thumb"></i>
+                      Войти через Яндекс
+                    </a>
+                  {% endif %}
+                </div>
+                {% if user %}
+                  <span class="tk-status"><span class="tk-status-dot"></span> Телекинез активирован</span>
+                {% else %}
+                  <p class="muted tk-auth-note mb-0">
+                    Войди через Яндекс, чтобы активировать телекинез.
+                  </p>
+                {% endif %}
+              </div>
+
+              <div class="col-lg-5 text-center">
+                <img src="{{ url_for('static', filename='photo.jpg') }}" alt="Фото Тайманова Балкана" class="avatar">
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <section id="about" class="section">
+          <div class="container-xl">
+            <div class="row g-4">
+
+              <div class="col-lg-7">
+                <h2 class="section-title">О себе</h2>
+                <p class="muted">
+                  Больше всего люблю задачи, где нужно разобраться, как всё устроено
+                  под капотом - от работы с памятью до архитектуры небольших систем.
+                </p>
+                <p class="muted">
+                  Увлёкся программированием в 13 лет. Начинал с Python - сначала писал простые
+                  алгоритмы, потом узнал о вёрстке, научился делать сайты и подключил к ним Django.
+                  Позже попробовал низкоуровневое программирование и машинное обучение - и понял,
+                  что мне это интереснее.
+                </p>
+              </div>
+
+              <div class="col-lg-5">
+                <div class="card-soft h-100">
+                  <p class="card-label">Часто использую</p>
+                  <div class="d-flex flex-wrap gap-2">
+                    <span class="chip">C</span>
+                    <span class="chip">C++</span>
+                    <span class="chip">Python</span>
+                    <span class="chip">Linux</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <section id="projects" class="section">
+          <div class="container-xl">
+            <h2 class="section-title">Проекты на GitHub</h2>
+            <p class="muted section-desc">То, что уже можно посмотреть в репозиториях.</p>
+
+            <div class="row g-3">
+
+              <div class="col-12">
+                <article class="project-card h-100">
+                  <div class="card-head">
+                    <h3>tayexOS - учебное ядро ОС на RISC-V</h3>
+                    <span class="tag">C / RISC-V</span>
+                  </div>
+                  <p class="muted">
+                    Учебное 32-битное ядро операционной системы для RISC-V, написанное с нуля
+                    на C без стандартной библиотеки. Загрузка на голом железе, OpenSBI,
+                    прерывания, страничная память и переключение контекста процессов.
+                  </p>
+                  <a href="https://github.com/taymanov-bn/tayexOS-32-bit" target="_blank" rel="noopener noreferrer" class="project-link">
+                    Открыть репозиторий <i class="bi bi-arrow-up-right"></i>
+                  </a>
+                </article>
+              </div>
+
+              <div class="col-md-6">
+                <article class="project-card h-100">
+                  <div class="card-head">
+                    <h3>Архиватор по алгоритму Хаффмана</h3>
+                    <span class="tag">C</span>
+                  </div>
+                  <p class="muted">Консольная программа для сжатия файлов без потери данных.</p>
+                  <a href="https://github.com/taymanov-bn/Huffman-archiver" target="_blank" rel="noopener noreferrer" class="project-link">
+                    Открыть репозиторий <i class="bi bi-arrow-up-right"></i>
+                  </a>
+                </article>
+              </div>
+
+              <div class="col-md-6">
+                <article class="project-card h-100">
+                  <div class="card-head">
+                    <h3>Множество Мандельброта</h3>
+                    <span class="tag">C++</span>
+                  </div>
+                  <p class="muted">
+                    Программа для отрисовки фрактала Мандельброта. Мой первый проект на C++ -
+                    хотелось своими глазами увидеть, как математика превращается в картинку да и вообще попробовать что то сделать с использованием Raylib.
+                  </p>
+                  <a href="https://github.com/taymanov-bn/MandelbrotFractal" target="_blank" rel="noopener noreferrer" class="project-link">
+                    Открыть репозиторий <i class="bi bi-arrow-up-right"></i>
+                  </a>
+                </article>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <section id="notes" class="section">
+          <div class="container-xl">
+            <h2 class="section-title">Чем ещё занимаюсь</h2>
+            <p class="muted section-desc">Проекты и задачи в процессе разработки, пока что в приватных репозиториях.</p>
+
+            <div class="notes-list">
+              <div class="note-item">
+                <h3>numC <span class="note-status">в разработке</span></h3>
+                <p class="muted">
+                  Пишу на языке C свою библиотеку для работы с матрицами и массивами по
+                  аналогии с NumPy. В будущем хочу использовать её как основу для проекта
+                  с нейронными сетями.
+                </p>
+              </div>
+              <div class="note-item">
+                <h3>Машинное обучение на Python <span class="note-status"></span></h3>
+                <p class="muted">
+                  Небольшие проекты по обучению простых моделей - стартовая точка
+                  в машинном обучении.
+                </p>
+              </div>
+              <div class="note-item">
+                <h3>Интерпретатор на C <span class="note-status">на паузе</span></h3>
+                <p class="muted">
+                  Пробовал написать свой небольшой язык программирования: готовы лексер и
+                  парсер, осталось немного. Проект на время отложен.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="contacts" class="section">
+          <div class="container-xl">
+            <h2 class="section-title">Контакты</h2>
+            <p class="muted section-desc">Открыт к общению по проектам и интересным задачам.</p>
+
+            <div class="d-flex flex-wrap gap-2">
+              <a href="https://github.com/taymanov-bn" target="_blank" rel="noopener noreferrer" class="btn-outline-custom">
+                <i class="bi bi-github"></i> GitHub
+              </a>
+              <a href="https://t.me/texzonN" target="_blank" rel="noopener noreferrer" class="btn-outline-custom">
+                <i class="bi bi-telegram"></i> Telegram
+              </a>
+              <a href="mailto:btaymanov07@gmail.com" class="btn-outline-custom">
+                <i class="bi bi-envelope"></i> Почта
+              </a>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container-xl d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+      <span>© <span id="year"></span> Тайманов Балкан</span>
+    </div>
+  </footer>
+
+  <canvas id="particles-canvas" aria-hidden="true"></canvas>
+
+  {% if user %}
+    <aside class="tk-camera" id="cameraPanel">
+      <div class="tk-camera-head">
+        <span class="tk-live-dot"></span>
+        <span id="gestureLabel">Рука не найдена</span>
+      </div>
+      <button type="button" id="powerBtn" class="tk-manual tk-power" aria-pressed="true">
+        <i class="bi bi-power"></i> Выключить телекинез
+      </button>
+      <div class="tk-camera-live" id="cameraLive">
+        <video id="input_video" playsinline class="tk-input-video"></video>
+        <canvas id="output_canvas" class="tk-camera-video" width="480" height="360"></canvas>
+        <p class="tk-camera-status" id="cameraStatus"></p>
+        <button type="button" id="cameraBtn" class="tk-manual d-none">
+          <i class="bi bi-camera-video"></i> Включить камеру
+        </button>
+        <button type="button" id="manualBtn" class="tk-manual">
+          <i class="bi bi-arrow-repeat"></i> Переключить гравитацию
+        </button>
+        <button type="button" id="micBtn" class="tk-manual tk-mic">
+          <i class="bi bi-mic"></i> Включить микрофон
+        </button>
+        <button type="button" id="mouseBtn" class="tk-manual tk-mouse" aria-pressed="true">
+          <i class="bi bi-mouse"></i> Курсор: включён
+        </button>
+        <p class="tk-camera-hint">Пробел тоже переключает режим</p>
+      </div>
+    </aside>
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script>
+    (function () {
+      const isAuthed = {{ 'true' if user else 'false' }};
+      const scene = document.getElementById("scene");
+      const grid = document.getElementById("grid");
+      const canvas = document.getElementById("particles-canvas");
+      const ctx = canvas.getContext("2d", { alpha: true });
+
+      const MAX_PARTICLES = 5000;
+      const ORBIT_RADIUS = 110;
+      const ORBIT_BAND = 50;
+      const SAMPLE_STEP = 2;
+      const MAGNET_RADIUS = 20;
+      const NEAR_RADIUS = 15;
+      const SETTLE_RATIO = 0.88;
+      const CROSSFADE_MS = 400;
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = 1;
+
+      let mode = "idle";
+      let groups = [];
+      let snapshot = null;
+      let snapshotPromise = null;
+      let pendingScatter = false;
+      let crossfading = false;
+      let rafId = null;
+
+      let hand = { x: 0.5, y: 0.5, detected: false, gesture: "none" };
+      let manualUntil = 0;
+      let mouseControl = true;
+      let telekinesisEnabled = true;
+
+      let hands = null;
+      let cameraStream = null;
+      let cameraLoopId = null;
+      let cameraStarting = false;
+      let lastCameraFrameAt = 0;
+      let lastHandSendAt = 0;
+      let snapCloseAt = 0;
+      let snapUntil = 0;
+      let snapCooldownUntil = 0;
+
+      let explosionFreeUntil = 0;
+      let lastExplosionAt = 0;
+      let crossfadeTimer = null;
+      const shockwaves = [];
+
+      let micActive = false;
+      let micStream = null;
+      let micContext = null;
+      let analyser = null;
+      let micRaf = null;
+      let micBaseline = 0.02;
+      let micData = null;
+
+      const pointer = { x: width / 2, y: height / 2, active: false };
+      const ring = { x: width / 2, y: height / 2, active: false };
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function buildSnapshot() {
+        if (typeof html2canvas !== "function") {
+          return Promise.resolve(null);
+        }
+
+        if (
+          snapshot &&
+          snapshot.scrollX === window.scrollX &&
+          snapshot.scrollY === window.scrollY
+        ) {
+          return Promise.resolve(snapshot);
+        }
+
+        if (mode !== "idle" || snapshotPromise) {
+          return snapshotPromise;
+        }
+
+        snapshotPromise = html2canvas(grid, {
+          backgroundColor: null,
+          scale: 0.5,
+          useCORS: true,
+          logging: false,
+        })
+          .then((rendered) => {
+            if (mode !== "idle") return null;
+
+            snapshot = {
+              canvas: rendered,
+              rect: grid.getBoundingClientRect(),
+              scrollX: window.scrollX,
+              scrollY: window.scrollY,
+            };
+            groups = [];
+            return snapshot;
+          })
+          .catch(() => null)
+          .finally(() => {
+            snapshotPromise = null;
+          });
+
+        return snapshotPromise;
+      }
+
+      function refreshSnapshot() {
+        if (mode !== "idle") return;
+
+        if (
+          snapshot &&
+          snapshot.scrollX === window.scrollX &&
+          snapshot.scrollY === window.scrollY
+        ) {
+          return;
+        }
+
+        if (snapshotPromise) {
+          snapshotPromise.finally(() => {
+            if (mode === "idle") buildSnapshot();
+          });
+        } else {
+          buildSnapshot();
+        }
+      }
+
+      function sampleParticles(source) {
+        const shot = source.canvas;
+        const rect = source.rect;
+        const sourceCtx = shot.getContext("2d", { willReadFrequently: true });
+        const pixels = sourceCtx.getImageData(0, 0, shot.width, shot.height).data;
+        const candidates = [];
+
+        for (let y = 0; y < shot.height; y += SAMPLE_STEP) {
+          for (let x = 0; x < shot.width; x += SAMPLE_STEP) {
+            const index = (y * shot.width + x) * 4;
+            if (pixels[index + 3] < 40) continue;
+
+            candidates.push({
+              originX: rect.left + ((x + SAMPLE_STEP / 2) / shot.width) * rect.width,
+              originY: rect.top + ((y + SAMPLE_STEP / 2) / shot.height) * rect.height,
+              color:
+                "rgba(" +
+                (pixels[index] & 0xf0) +
+                "," +
+                (pixels[index + 1] & 0xf0) +
+                "," +
+                (pixels[index + 2] & 0xf0) +
+                ",1)",
+            });
+          }
+        }
+
+        let chosen = candidates;
+        if (candidates.length > MAX_PARTICLES) {
+          const stride = candidates.length / MAX_PARTICLES;
+          chosen = [];
+          for (let i = 0; i < MAX_PARTICLES; i++) {
+            chosen.push(candidates[Math.floor(i * stride)]);
+          }
+        }
+
+        const byColor = new Map();
+        chosen.forEach((item) => {
+          const particle = {
+            originX: item.originX,
+            originY: item.originY,
+            x: item.originX,
+            y: item.originY,
+            vx: 0,
+            vy: 0,
+            size: 3 + Math.random(),
+            orbitOffset: (Math.random() - 0.5) * ORBIT_BAND,
+          };
+          const group = byColor.get(item.color);
+          if (group) {
+            group.particles.push(particle);
+          } else {
+            byColor.set(item.color, { color: item.color, particles: [particle] });
+          }
+        });
+
+        groups = Array.from(byColor.values());
+        return groups.length > 0;
+      }
+
+      function prepareParticles() {
+        if (groups.length) return true;
+        if (!snapshot) return false;
+        return sampleParticles(snapshot);
+      }
+
+      function activeSource() {
+        if (!telekinesisEnabled) {
+          return { x: width / 2, y: height / 2, active: false };
+        }
+        if (hand.detected) {
+          return { x: hand.x * width, y: hand.y * height, active: true };
+        }
+        if (pointer.active && mouseControl) {
+          return { x: pointer.x, y: pointer.y, active: true };
+        }
+        return { x: width / 2, y: height / 2, active: false };
+      }
+
+      function applyExplosion(handX, handY, now) {
+        explosionFreeUntil = now + 1500;
+        ring.active = false;
+        manualUntil = Math.max(manualUntil, now + 900);
+
+        shockwaves.push({
+          x: handX,
+          y: handY,
+          start: now,
+          duration: 400,
+          maxRadius: 340,
+        });
+
+        groups.forEach((group) => {
+          group.particles.forEach((particle) => {
+            let dx = particle.x - handX;
+            let dy = particle.y - handY;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < 1) {
+              const angle = Math.random() * Math.PI * 2;
+              dx = Math.cos(angle);
+              dy = Math.sin(angle);
+              distance = 1;
+            }
+
+            const ux = dx / distance;
+            const uy = dy / distance;
+            const closeness = 1 - Math.min(distance / 420, 1);
+            const power = (12 + closeness * 24) * (0.75 + Math.random() * 0.5);
+            const jitter = (Math.random() - 0.5) * 0.7;
+            const cos = Math.cos(jitter);
+            const sin = Math.sin(jitter);
+
+            particle.vx += (ux * cos - uy * sin) * power;
+            particle.vy += (ux * sin + uy * cos) * power;
+          });
+        });
+      }
+
+      function resumeScatter() {
+        if (crossfadeTimer) {
+          window.clearTimeout(crossfadeTimer);
+          crossfadeTimer = null;
+        }
+
+        crossfading = false;
+        scene.classList.remove("is-crossfading");
+        grid.style.transition = "none";
+        scene.classList.add("is-scattered");
+        document.body.classList.add("is-scattered");
+        void grid.offsetWidth;
+        window.requestAnimationFrame(() => {
+          grid.style.transition = "";
+        });
+
+        mode = "scatter";
+        startLoop();
+      }
+
+      function triggerExplosion(handX, handY) {
+        if (!telekinesisEnabled) return;
+
+        const now = performance.now();
+        if (now - lastExplosionAt < 900) return;
+        lastExplosionAt = now;
+
+        if (mode === "scatter") {
+          applyExplosion(handX, handY, now);
+          return;
+        }
+
+        if (mode === "assemble") {
+          resumeScatter();
+          applyExplosion(handX, handY, performance.now());
+          return;
+        }
+
+        const sameScroll =
+          snapshot &&
+          snapshot.scrollX === window.scrollX &&
+          snapshot.scrollY === window.scrollY;
+        const canStart = Boolean(snapshot && sameScroll);
+
+        const start = () => {
+          if (mode === "idle") startScatter();
+          if (mode === "scatter") {
+            applyExplosion(handX, handY, performance.now());
+          }
+        };
+
+        if (canStart) {
+          start();
+          return;
+        }
+
+        snapshot = null;
+        groups = [];
+        pendingScatter = true;
+        buildSnapshot().then((source) => {
+          pendingScatter = false;
+          if (source) start();
+        });
+      }
+
+      function startScatter() {
+        if (mode !== "idle") return;
+        if (!prepareParticles()) return;
+
+        mode = "scatter";
+        crossfading = false;
+        explosionFreeUntil = 0;
+
+        if (crossfadeTimer) {
+          window.clearTimeout(crossfadeTimer);
+          crossfadeTimer = null;
+        }
+
+        scene.classList.remove("is-crossfading");
+        grid.style.transition = "none";
+        scene.classList.add("is-scattered");
+        document.body.classList.add("is-scattered");
+        void grid.offsetWidth;
+        window.requestAnimationFrame(() => {
+          grid.style.transition = "";
+        });
+
+        groups.forEach((group) => {
+          group.particles.forEach((particle) => {
+            particle.x = particle.originX;
+            particle.y = particle.originY;
+            particle.vx = (Math.random() - 0.5) * 7;
+            particle.vy = -1 - Math.random() * 6;
+          });
+        });
+
+        const source = activeSource();
+        ring.x = source.x;
+        ring.y = source.y;
+        ring.active = source.active;
+
+        startLoop();
+      }
+
+      function scatter() {
+        if (mode !== "idle" || pendingScatter) return;
+
+        const sameScroll =
+          snapshot &&
+          snapshot.scrollX === window.scrollX &&
+          snapshot.scrollY === window.scrollY;
+
+        if (snapshot && sameScroll) {
+          startScatter();
+          return;
+        }
+
+        snapshot = null;
+        groups = [];
+        pendingScatter = true;
+        buildSnapshot().then((source) => {
+          pendingScatter = false;
+          if (source) startScatter();
+        });
+      }
+
+      function reassemble() {
+        if (mode !== "scatter") return;
+        mode = "assemble";
+        crossfading = false;
+        ring.active = false;
+      }
+
+      function finishAssemble() {
+        if (crossfadeTimer) {
+          window.clearTimeout(crossfadeTimer);
+          crossfadeTimer = null;
+        }
+
+        mode = "idle";
+        crossfading = false;
+        scene.classList.remove("is-scattered");
+        scene.classList.remove("is-crossfading");
+        document.body.classList.remove("is-scattered");
+        ctx.clearRect(0, 0, width, height);
+        ring.active = false;
+        groups.forEach((group) => {
+          group.particles.forEach((particle) => {
+            particle.vx = 0;
+            particle.vy = 0;
+          });
+        });
+      }
+
+      function updateScatter() {
+        const explosionActive = performance.now() < explosionFreeUntil;
+        const source = activeSource();
+
+        if (source.active && !explosionActive) {
+          if (!ring.active) {
+            ring.x = source.x;
+            ring.y = source.y;
+          }
+          ring.active = true;
+          ring.x += (source.x - ring.x) * 0.35;
+          ring.y += (source.y - ring.y) * 0.35;
+        } else {
+          ring.active = false;
+        }
+
+        groups.forEach((group) => {
+          group.particles.forEach((particle) => {
+            if (ring.active) {
+              let dx = particle.x - ring.x;
+              let dy = particle.y - ring.y;
+              let distance = Math.sqrt(dx * dx + dy * dy);
+
+              if (distance < 1) {
+                const angle = Math.random() * Math.PI * 2;
+                particle.x = ring.x + Math.cos(angle);
+                particle.y = ring.y + Math.sin(angle);
+                dx = particle.x - ring.x;
+                dy = particle.y - ring.y;
+                distance = 1;
+              }
+
+              const ux = dx / distance;
+              const uy = dy / distance;
+              const targetRadius = ORBIT_RADIUS + particle.orbitOffset;
+
+              particle.vx += ux * (targetRadius - distance) * 0.02;
+              particle.vy += uy * (targetRadius - distance) * 0.02;
+              particle.vx += -uy * 0.3;
+              particle.vy += ux * 0.3;
+              particle.vx *= 0.97;
+              particle.vy *= 0.97;
+            } else {
+              particle.vx *= 0.985;
+              particle.vy *= 0.985;
+            }
+
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+
+            if (particle.x < 0) {
+              particle.x = 0;
+              particle.vx = Math.abs(particle.vx) * 0.5;
+            } else if (particle.x > width) {
+              particle.x = width;
+              particle.vx = -Math.abs(particle.vx) * 0.5;
+            }
+
+            if (particle.y < 0) {
+              particle.y = 0;
+              particle.vy = Math.abs(particle.vy) * 0.5;
+            } else if (particle.y > height) {
+              particle.y = height;
+              particle.vy = -Math.abs(particle.vy) * 0.5;
+            }
+
+            const speed = Math.sqrt(particle.vx * particle.vx + particle.vy * particle.vy);
+            const speedCap = explosionActive ? 42 : 16;
+            if (speed > speedCap) {
+              particle.vx = (particle.vx / speed) * speedCap;
+              particle.vy = (particle.vy / speed) * speedCap;
+            }
+          });
+        });
+      }
+
+      function beginCrossfade() {
+        if (crossfading) return;
+        crossfading = true;
+        scene.classList.remove("is-scattered");
+        scene.classList.add("is-crossfading");
+        crossfadeTimer = window.setTimeout(() => {
+          crossfadeTimer = null;
+          finishAssemble();
+        }, CROSSFADE_MS);
+      }
+
+      function updateAssemble() {
+        let total = 0;
+        let nearCount = 0;
+
+        groups.forEach((group) => {
+          group.particles.forEach((particle) => {
+            const dx = particle.originX - particle.x;
+            const dy = particle.originY - particle.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > MAGNET_RADIUS) {
+              const spring = 0.035;
+              const swirl = 0.012;
+
+              particle.vx += dx * spring - dy * swirl;
+              particle.vy += dy * spring + dx * swirl;
+              particle.vx *= 0.9;
+              particle.vy *= 0.9;
+
+              const speed = Math.sqrt(particle.vx * particle.vx + particle.vy * particle.vy);
+              if (speed > 24) {
+                particle.vx = (particle.vx / speed) * 24;
+                particle.vy = (particle.vy / speed) * 24;
+              }
+
+              particle.x += particle.vx;
+              particle.y += particle.vy;
+            } else {
+              particle.vx = dx * 0.5;
+              particle.vy = dy * 0.5;
+              particle.x += particle.vx;
+              particle.y += particle.vy;
+
+              if (distance < 1.5) {
+                particle.x = particle.originX;
+                particle.y = particle.originY;
+                particle.vx = 0;
+                particle.vy = 0;
+              }
+            }
+
+            total += 1;
+            const remainingX = particle.originX - particle.x;
+            const remainingY = particle.originY - particle.y;
+            if (Math.sqrt(remainingX * remainingX + remainingY * remainingY) < NEAR_RADIUS) {
+              nearCount += 1;
+            }
+          });
+        });
+
+        if (!crossfading && total > 0 && nearCount / total >= SETTLE_RATIO) {
+          beginCrossfade();
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+
+        groups.forEach((group) => {
+          ctx.fillStyle = group.color;
+          group.particles.forEach((particle) => {
+            ctx.fillRect(
+              particle.x - particle.size / 2,
+              particle.y - particle.size / 2,
+              particle.size,
+              particle.size
+            );
+          });
+        });
+
+        if (ring.active) {
+          const handMode = hand.detected;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ORBIT_RADIUS, 0, Math.PI * 2);
+          ctx.strokeStyle = handMode ? "rgba(96, 165, 250, 0.55)" : "rgba(74, 222, 128, 0.5)";
+          ctx.lineWidth = 2;
+          ctx.shadowColor = handMode ? "rgba(96, 165, 250, 0.85)" : "rgba(74, 222, 128, 0.8)";
+          ctx.shadowBlur = 18;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const now = performance.now();
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const wave = shockwaves[i];
+          const elapsed = now - wave.start;
+          if (elapsed > wave.duration) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+
+          const progress = elapsed / wave.duration;
+          const radius = wave.maxRadius * (1 - Math.pow(1 - progress, 2));
+          const alpha = 1 - progress;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(wave.x, wave.y, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(190, 235, 255, " + alpha + ")";
+          ctx.lineWidth = 2 + 7 * (1 - progress);
+          ctx.shadowColor = "rgba(120, 200, 255, 0.9)";
+          ctx.shadowBlur = 24;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(wave.x, wave.y, Math.max(1, radius * 0.82), 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255, 255, 255, " + alpha * 0.7 + ")";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function loop() {
+        if (mode === "idle") {
+          rafId = null;
+          return;
+        }
+
+        if (mode === "scatter") {
+          updateScatter();
+        } else {
+          updateAssemble();
+        }
+
+        if (mode === "idle") {
+          rafId = null;
+          return;
+        }
+
+        draw();
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function startLoop() {
+        if (rafId !== null) return;
+        rafId = window.requestAnimationFrame(loop);
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function updateGestureLabel(data) {
+        const label = document.getElementById("gestureLabel");
+        if (!label) return;
+
+        let text = "Рука не найдена";
+        if (data.gesture === "fist") {
+          text = "Кулак: Гравитация";
+        } else if (data.gesture === "open") {
+          text = "Ладонь: Сборка";
+        } else if (data.gesture === "snap") {
+          text = "Щелчок: Взрыв";
+        }
+
+        if (label.textContent !== text) {
+          label.textContent = text;
+        }
+        if (label.dataset.gesture !== data.gesture) {
+          label.dataset.gesture = data.gesture;
+        }
+      }
+
+      function manualToggle() {
+        if (!telekinesisEnabled) return;
+
+        manualUntil = performance.now() + 3500;
+
+        if (mode === "scatter") {
+          reassemble();
+        } else if (mode === "assemble") {
+          finishAssemble();
+        } else {
+          scatter();
+        }
+      }
+
+      function toggleMouseControl() {
+        mouseControl = !mouseControl;
+        const mouseBtn = document.getElementById("mouseBtn");
+        if (mouseBtn) {
+          mouseBtn.innerHTML = mouseControl
+            ? '<i class="bi bi-mouse"></i> Курсор: включён'
+            : '<i class="bi bi-mouse2"></i> Курсор: выключен';
+          mouseBtn.setAttribute("aria-pressed", String(mouseControl));
+        }
+      }
+
+      function toggleTelekinesis() {
+        telekinesisEnabled = !telekinesisEnabled;
+
+        const panel = document.getElementById("cameraPanel");
+        const powerBtn = document.getElementById("powerBtn");
+        const label = document.getElementById("gestureLabel");
+
+        if (!telekinesisEnabled) {
+          stopMic();
+          stopCamera();
+          if (mode !== "idle") finishAssemble();
+
+          hand = { x: 0.5, y: 0.5, detected: false, gesture: "none" };
+          ring.active = false;
+
+          if (panel) panel.classList.add("is-off");
+          if (label) {
+            label.textContent = "Телекинез выключен";
+            label.dataset.gesture = "off";
+          }
+          if (powerBtn) {
+            powerBtn.innerHTML = '<i class="bi bi-power"></i> Включить телекинез';
+            powerBtn.setAttribute("aria-pressed", "false");
+          }
+        } else {
+          if (panel) panel.classList.remove("is-off");
+          if (label) {
+            label.textContent = "Рука не найдена";
+            label.dataset.gesture = "none";
+          }
+          if (powerBtn) {
+            powerBtn.innerHTML = '<i class="bi bi-power"></i> Выключить телекинез';
+            powerBtn.setAttribute("aria-pressed", "true");
+          }
+          startCamera();
+        }
+      }
+
+      function fingerIsUp(landmarks, tipIndex, jointIndex) {
+        return landmarks[tipIndex].y < landmarks[jointIndex].y - 0.02;
+      }
+
+      function palmCenter(landmarks) {
+        const ids = [0, 5, 9, 13, 17];
+        let x = 0;
+        let y = 0;
+        ids.forEach((index) => {
+          x += landmarks[index].x;
+          y += landmarks[index].y;
+        });
+        return { x: x / ids.length, y: y / ids.length };
+      }
+
+      function detectSnap(landmarks, now) {
+        if (now < snapUntil) return true;
+
+        const distance = Math.hypot(
+          landmarks[4].x - landmarks[12].x,
+          landmarks[4].y - landmarks[12].y
+        );
+        const middleDown = !fingerIsUp(landmarks, 12, 10);
+
+        if (middleDown && distance < 0.045) {
+          snapCloseAt = now;
+        }
+
+        if (
+          snapCloseAt &&
+          now - snapCloseAt <= 550 &&
+          middleDown &&
+          distance > 0.11 &&
+          now >= snapCooldownUntil
+        ) {
+          snapUntil = now + 300;
+          snapCooldownUntil = now + 1000;
+          snapCloseAt = 0;
+          return true;
+        }
+
+        if (snapCloseAt && now - snapCloseAt > 550) {
+          snapCloseAt = 0;
+        }
+
+        return false;
+      }
+
+      function classifyGesture(landmarks) {
+        const fingers = [
+          fingerIsUp(landmarks, 8, 6),
+          fingerIsUp(landmarks, 12, 10),
+          fingerIsUp(landmarks, 16, 14),
+          fingerIsUp(landmarks, 20, 18),
+        ];
+        const raised = fingers.filter(Boolean).length;
+
+        if (raised === 0) return "fist";
+        if (raised >= 4) return "open";
+        return "none";
+      }
+
+      function handleHandState(data) {
+        hand = data;
+        if (!telekinesisEnabled) return;
+
+        updateGestureLabel(data);
+
+        if (data.gesture === "snap") {
+          triggerExplosion(data.x * width, data.y * height);
+        }
+
+        if (performance.now() > manualUntil) {
+          if (data.gesture === "fist") {
+            scatter();
+          } else if (data.gesture === "open") {
+            reassemble();
+          }
+        }
+      }
+
+      function onCameraResults(results) {
+        lastCameraFrameAt = performance.now();
+
+        const status = document.getElementById("cameraStatus");
+        if (status && status.textContent.includes("кадры не приходят")) {
+          status.textContent = "";
+        }
+
+        const output = document.getElementById("output_canvas");
+        if (!output) return;
+
+        const outputCtx = output.getContext("2d");
+        const outputWidth = output.width;
+        const outputHeight = output.height;
+
+        outputCtx.save();
+        outputCtx.clearRect(0, 0, outputWidth, outputHeight);
+        outputCtx.translate(outputWidth, 0);
+        outputCtx.scale(-1, 1);
+        if (results.image) {
+          outputCtx.drawImage(results.image, 0, 0, outputWidth, outputHeight);
+        }
+
+        const handsList = results.multiHandLandmarks;
+        if (handsList && handsList.length) {
+          const landmarks = handsList[0];
+          drawConnectors(outputCtx, landmarks, HAND_CONNECTIONS, {
+            color: "#00e676",
+            lineWidth: 2,
+          });
+          drawLandmarks(outputCtx, landmarks, {
+            color: "#ff5252",
+            lineWidth: 1,
+            radius: 2,
+          });
+        }
+        outputCtx.restore();
+
+        if (handsList && handsList.length) {
+          const landmarks = handsList[0];
+          const palm = palmCenter(landmarks);
+          const now = performance.now();
+          const gesture = detectSnap(landmarks, now)
+            ? "snap"
+            : classifyGesture(landmarks);
+
+          handleHandState({
+            gesture: gesture,
+            x: 1 - palm.x,
+            y: palm.y,
+            detected: true,
+          });
+        } else {
+          snapCloseAt = 0;
+          handleHandState({ gesture: "none", x: 0.5, y: 0.5, detected: false });
+        }
+      }
+
+      function releaseCamera() {
+        if (cameraLoopId) {
+          window.cancelAnimationFrame(cameraLoopId);
+          cameraLoopId = null;
+        }
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((track) => track.stop());
+          cameraStream = null;
+        }
+        if (hands) {
+          try {
+            hands.close();
+          } catch (error) {}
+          hands = null;
+        }
+        const video = document.getElementById("input_video");
+        if (video) video.srcObject = null;
+      }
+
+      function showCameraError(error, status, label, cameraBtn) {
+        cameraStarting = false;
+        releaseCamera();
+
+        const errorName = error && error.name ? error.name : "UnknownError";
+        console.error("Camera error:", error);
+
+        if (status) {
+          status.textContent =
+            "Камера недоступна: " +
+            errorName +
+            " (работает управление мышью и Пробелом). " +
+            "Нажми «Повторить камеру».";
+        }
+        if (label) {
+          label.textContent = "Камера недоступна";
+          label.dataset.gesture = "off";
+        }
+        if (cameraBtn) {
+          cameraBtn.classList.remove("d-none");
+          cameraBtn.innerHTML =
+            '<i class="bi bi-camera-video"></i> Повторить камеру';
+        }
+      }
+
+      async function cameraLoop(now) {
+        if (!cameraStream || !hands) return;
+
+        if (!lastHandSendAt || now - lastHandSendAt >= 50) {
+          lastHandSendAt = now;
+          const video = document.getElementById("input_video");
+          if (video) {
+            try {
+              await hands.send({ image: video });
+            } catch (error) {}
+          }
+        }
+
+        cameraLoopId = window.requestAnimationFrame(cameraLoop);
+      }
+
+      async function startCamera() {
+        if (!telekinesisEnabled || cameraStream || cameraStarting) return;
+
+        const label = document.getElementById("gestureLabel");
+        const status = document.getElementById("cameraStatus");
+        const cameraBtn = document.getElementById("cameraBtn");
+
+        cameraStarting = true;
+        if (status) status.textContent = "";
+        if (cameraBtn) cameraBtn.classList.add("d-none");
+
+        const originalAlert = window.alert;
+        window.alert = function () {};
+
+        try {
+          if (typeof Hands === "undefined") {
+            throw new Error("MediaPipe не загрузился");
+          }
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Браузер не поддерживает getUserMedia");
+          }
+
+          const video = document.getElementById("input_video");
+          if (!video) throw new Error("input_video не найден");
+
+          hands = new Hands({
+            locateFile: (file) =>
+              "https://cdn.jsdelivr.net/npm/@mediapipe/hands/" + file,
+          });
+          hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 0,
+            minDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.5,
+          });
+          hands.onResults(onCameraResults);
+
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 480 },
+              height: { ideal: 360 },
+            },
+            audio: false,
+          });
+          video.srcObject = cameraStream;
+          await video.play();
+
+          lastCameraFrameAt = 0;
+          lastHandSendAt = 0;
+          cameraLoopId = window.requestAnimationFrame(cameraLoop);
+
+          if (label) {
+            label.textContent = "Рука не найдена";
+            label.dataset.gesture = "none";
+          }
+          if (status) status.textContent = "";
+          if (cameraBtn) cameraBtn.classList.add("d-none");
+
+          window.setTimeout(() => {
+            if (!lastCameraFrameAt && status) {
+              status.textContent =
+                "Камера включилась, но кадры не приходят. Проверь камеру и обнови страницу.";
+            }
+          }, 3000);
+        } catch (error) {
+          showCameraError(error, status, label, cameraBtn);
+        } finally {
+          window.alert = originalAlert;
+          cameraStarting = false;
+        }
+      }
+
+      function stopCamera() {
+        releaseCamera();
+
+        cameraStarting = false;
+        hand = { x: 0.5, y: 0.5, detected: false, gesture: "none" };
+        snapCloseAt = 0;
+        snapUntil = 0;
+        snapCooldownUntil = 0;
+
+        const output = document.getElementById("output_canvas");
+        if (output) {
+          const outputCtx = output.getContext("2d");
+          outputCtx.clearRect(0, 0, output.width, output.height);
+        }
+      }
+
+      function stopMic() {
+        micActive = false;
+
+        if (micRaf) {
+          window.cancelAnimationFrame(micRaf);
+          micRaf = null;
+        }
+
+        if (micStream) {
+          micStream.getTracks().forEach((track) => track.stop());
+          micStream = null;
+        }
+
+        if (micContext && micContext.state !== "closed") {
+          micContext.close();
+        }
+        micContext = null;
+        analyser = null;
+
+        const micBtn = document.getElementById("micBtn");
+        if (micBtn) {
+          micBtn.innerHTML = '<i class="bi bi-mic"></i> Включить микрофон';
+        }
+      }
+
+      function micLoop() {
+        if (!micActive || !analyser) return;
+
+        if (!micData || micData.length !== analyser.fftSize) {
+          micData = new Uint8Array(analyser.fftSize);
+        }
+
+        analyser.getByteTimeDomainData(micData);
+
+        let sum = 0;
+        let peak = 0;
+        for (let i = 0; i < micData.length; i++) {
+          const value = (micData[i] - 128) / 128;
+          sum += value * value;
+          const level = Math.abs(value);
+          if (level > peak) peak = level;
+        }
+
+        const rms = Math.sqrt(sum / micData.length);
+        micBaseline = micBaseline * 0.98 + rms * 0.02;
+        const threshold = Math.max(0.16, micBaseline * 3.2 + 0.05);
+
+        if (telekinesisEnabled && hand.detected && peak > threshold) {
+          triggerExplosion(hand.x * width, hand.y * height);
+        }
+
+        micRaf = window.requestAnimationFrame(micLoop);
+      }
+
+      async function toggleMic() {
+        const micBtn = document.getElementById("micBtn");
+
+        if (micActive) {
+          stopMic();
+          return;
+        }
+
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micContext = new (window.AudioContext || window.webkitAudioContext)();
+          if (micContext.state === "suspended") {
+            await micContext.resume();
+          }
+          const source = micContext.createMediaStreamSource(micStream);
+          analyser = micContext.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = 0.15;
+          source.connect(analyser);
+          micActive = true;
+          micBaseline = 0.02;
+
+          if (micBtn) {
+            micBtn.innerHTML = '<i class="bi bi-mic-fill"></i> Микрофон включён';
+          }
+          micLoop();
+        } catch (error) {
+          if (micBtn) {
+            micBtn.innerHTML = '<i class="bi bi-mic-mute"></i> Микрофон недоступен';
+          }
+        }
+      }
+
+      if (isAuthed) {
+        resizeCanvas();
+
+        const scheduleSnapshot = () => {
+          if (window.requestIdleCallback) {
+            window.requestIdleCallback(() => buildSnapshot(), { timeout: 2500 });
+          } else {
+            window.setTimeout(buildSnapshot, 800);
+          }
+        };
+
+        window.addEventListener("load", () => {
+          window.setTimeout(startCamera, 300);
+          window.setTimeout(() => {
+            if (document.fonts && document.fonts.ready) {
+              document.fonts.ready.then(scheduleSnapshot);
+            } else {
+              scheduleSnapshot();
+            }
+          }, 2500);
+        });
+
+        const manualBtn = document.getElementById("manualBtn");
+        if (manualBtn) manualBtn.addEventListener("click", manualToggle);
+
+        const cameraBtn = document.getElementById("cameraBtn");
+        if (cameraBtn) cameraBtn.addEventListener("click", startCamera);
+
+        const micBtn = document.getElementById("micBtn");
+        if (micBtn) micBtn.addEventListener("click", toggleMic);
+
+        const mouseBtn = document.getElementById("mouseBtn");
+        if (mouseBtn) mouseBtn.addEventListener("click", toggleMouseControl);
+
+        const powerBtn = document.getElementById("powerBtn");
+        if (powerBtn) powerBtn.addEventListener("click", toggleTelekinesis);
+
+        window.addEventListener("keydown", (event) => {
+          if (event.code === "Space") {
+            event.preventDefault();
+            manualToggle();
+          }
+        });
+
+        window.addEventListener("pointermove", (event) => {
+          pointer.x = event.clientX;
+          pointer.y = event.clientY;
+          pointer.active = true;
+        });
+
+        window.addEventListener("pointerleave", () => {
+          pointer.active = false;
+        });
+
+        let resizeTimer = null;
+        window.addEventListener("resize", () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(() => {
+            stopLoop();
+            finishAssemble();
+            resizeCanvas();
+            snapshot = null;
+            groups = [];
+            refreshSnapshot();
+          }, 180);
+        });
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const toggle = document.getElementById("themeToggle");
+      const icons = {
+        dark: toggle.querySelector('[data-theme-icon="dark"]'),
+        light: toggle.querySelector('[data-theme-icon="light"]')
+      };
+      const stored = localStorage.getItem("theme");
+      const initial = stored || "dark";
+
+      function apply(theme) {
+        root.setAttribute("data-bs-theme", theme);
+        icons.dark.classList.toggle("d-none", theme !== "dark");
+        icons.light.classList.toggle("d-none", theme !== "light");
+        localStorage.setItem("theme", theme);
+      }
+
+      apply(initial);
+      toggle.addEventListener("click", function () {
+        apply(root.getAttribute("data-bs-theme") === "dark" ? "light" : "dark");
+      });
+
+      document.getElementById("year").textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>
