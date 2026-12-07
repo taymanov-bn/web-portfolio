@@ -11,7 +11,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 CLIENT_ID = os.getenv("YANDEX_CLIENT_ID", "вставьте_client_id")
 CLIENT_SECRET = os.getenv("YANDEX_CLIENT_SECRET", "вставьте_client_secret")
-REDIRECT_URI = os.getenv("YANDEX_REDIRECT_URI", "http://127.0.0.1:5000/callback")
+REDIRECT_URI = os.getenv("YANDEX_REDIRECT_URI", "")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
 
@@ -59,13 +59,15 @@ def login():
             500,
         )
 
+    redirect_uri = REDIRECT_URI or url_for("callback", _external=True)
     state = secrets.token_urlsafe(24)
     session["oauth_state"] = state
+    session["oauth_redirect_uri"] = redirect_uri
 
     params = {
         "response_type": "code",
         "client_id": CLIENT_ID,
-        "redirect_uri": REDIRECT_URI,
+        "redirect_uri": redirect_uri,
         "state": state,
     }
     return redirect(AUTHORIZE_URL + "?" + urlencode(params))
@@ -75,6 +77,9 @@ def login():
 def callback():
     code = request.args.get("code")
     state = request.args.get("state")
+    redirect_uri = session.pop("oauth_redirect_uri", None) or url_for(
+        "callback", _external=True
+    )
 
     if not code or state != session.pop("oauth_state", None):
         return redirect(url_for("index"))
@@ -87,7 +92,7 @@ def callback():
                 "code": code,
                 "client_id": CLIENT_ID,
                 "client_secret": CLIENT_SECRET,
-                "redirect_uri": REDIRECT_URI,
+                "redirect_uri": redirect_uri,
             },
             timeout=10,
         )

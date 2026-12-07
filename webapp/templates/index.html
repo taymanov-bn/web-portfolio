@@ -1126,6 +1126,7 @@
         const outputCtx = output.getContext("2d");
         const outputWidth = output.width;
         const outputHeight = output.height;
+        const handsList = results.multiHandLandmarks;
 
         outputCtx.save();
         outputCtx.clearRect(0, 0, outputWidth, outputHeight);
@@ -1134,21 +1135,6 @@
         if (results.image) {
           outputCtx.drawImage(results.image, 0, 0, outputWidth, outputHeight);
         }
-
-        const handsList = results.multiHandLandmarks;
-        if (handsList && handsList.length) {
-          const landmarks = handsList[0];
-          drawConnectors(outputCtx, landmarks, HAND_CONNECTIONS, {
-            color: "#00e676",
-            lineWidth: 2,
-          });
-          drawLandmarks(outputCtx, landmarks, {
-            color: "#ff5252",
-            lineWidth: 1,
-            radius: 2,
-          });
-        }
-        outputCtx.restore();
 
         if (handsList && handsList.length) {
           const landmarks = handsList[0];
@@ -1164,10 +1150,33 @@
             y: palm.y,
             detected: true,
           });
+
+          try {
+            if (
+              typeof drawConnectors === "function" &&
+              typeof HAND_CONNECTIONS !== "undefined"
+            ) {
+              drawConnectors(outputCtx, landmarks, HAND_CONNECTIONS, {
+                color: "#00e676",
+                lineWidth: 2,
+              });
+            }
+            if (typeof drawLandmarks === "function") {
+              drawLandmarks(outputCtx, landmarks, {
+                color: "#ff5252",
+                lineWidth: 1,
+                radius: 2,
+              });
+            }
+          } catch (error) {
+            console.error("Hand drawing error:", error);
+          }
         } else {
           snapCloseAt = 0;
           handleHandState({ gesture: "none", x: 0.5, y: 0.5, detected: false });
         }
+
+        outputCtx.restore();
       }
 
       function releaseCamera() {
@@ -1261,8 +1270,8 @@
           });
           hands.setOptions({
             maxNumHands: 1,
-            modelComplexity: 0,
-            minDetectionConfidence: 0.6,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
             minTrackingConfidence: 0.5,
           });
           hands.onResults(onCameraResults);
