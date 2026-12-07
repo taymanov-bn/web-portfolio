@@ -313,7 +313,8 @@
       const canvas = document.getElementById("particles-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
 
-      const MAX_PARTICLES = 5000;
+      const MAX_PARTICLES = 4000;
+      const HAND_HOLD_MS = 160;
       const ORBIT_RADIUS = 110;
       const ORBIT_BAND = 50;
       const SAMPLE_STEP = 2;
@@ -344,6 +345,7 @@
       let isCameraRunning = false;
       let cameraStarting = false;
       let lastCameraFrameAt = 0;
+      let lastHandSeenAt = 0;
       let snapCloseAt = 0;
       let snapUntil = 0;
       let snapCooldownUntil = 0;
@@ -1128,23 +1130,24 @@
 
         outputCtx.save();
         outputCtx.clearRect(0, 0, outputWidth, outputHeight);
-        outputCtx.translate(outputWidth, 0);
-        outputCtx.scale(-1, 1);
         if (results.image) {
           outputCtx.drawImage(results.image, 0, 0, outputWidth, outputHeight);
         }
 
+        const now = performance.now();
+
         if (handsList && handsList.length) {
           const landmarks = handsList[0];
           const palm = palmCenter(landmarks);
-          const now = performance.now();
           const gesture = detectSnap(landmarks, now)
             ? "snap"
             : classifyGesture(landmarks);
 
+          lastHandSeenAt = now;
+
           handleHandState({
             gesture: gesture,
-            x: 1 - palm.x,
+            x: palm.x,
             y: palm.y,
             detected: true,
           });
@@ -1169,7 +1172,7 @@
           } catch (error) {
             console.error("Hand drawing error:", error);
           }
-        } else {
+        } else if (now - lastHandSeenAt > HAND_HOLD_MS) {
           snapCloseAt = 0;
           handleHandState({ gesture: "none", x: 0.5, y: 0.5, detected: false });
         }
@@ -1248,8 +1251,9 @@
           hands.setOptions({
             maxNumHands: 1,
             modelComplexity: 1,
-            minDetectionConfidence: 0.5,
-            minTrackingConfidence: 0.5,
+            minDetectionConfidence: 0.35,
+            minTrackingConfidence: 0.35,
+            selfieMode: true,
           });
           hands.onResults(onCameraResults);
 
@@ -1270,10 +1274,13 @@
 
           await video.play();
 
-          async function detectLoop() {
+          let lastSendAt = 0;
+
+          async function detectLoop(now) {
             if (!isCameraRunning) return;
 
-            if (video.readyState >= 2) {
+            if (video.readyState >= 2 && now - lastSendAt >= 60) {
+              lastSendAt = now;
               try {
                 await hands.send({ image: video });
               } catch (error) {
