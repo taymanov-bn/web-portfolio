@@ -292,9 +292,6 @@
         <button type="button" id="manualBtn" class="tk-manual">
           <i class="bi bi-arrow-repeat"></i> Переключить гравитацию
         </button>
-        <button type="button" id="micBtn" class="tk-manual tk-mic">
-          <i class="bi bi-mic"></i> Включить микрофон
-        </button>
         <button type="button" id="mouseBtn" class="tk-manual tk-mouse" aria-pressed="true">
           <i class="bi bi-mouse"></i> Курсор: включён
         </button>
@@ -346,22 +343,15 @@
       let cameraStarting = false;
       let lastCameraFrameAt = 0;
       let lastHandSeenAt = 0;
-      let snapCloseAt = 0;
-      let snapUntil = 0;
+      let isPinched = false;
+      let pinchTime = 0;
+      let pinchMiddleOffset = 0;
       let snapCooldownUntil = 0;
 
       let explosionFreeUntil = 0;
       let lastExplosionAt = 0;
       let crossfadeTimer = null;
       const shockwaves = [];
-
-      let micActive = false;
-      let micStream = null;
-      let micContext = null;
-      let analyser = null;
-      let micRaf = null;
-      let micBaseline = 0.02;
-      let micData = null;
 
       const pointer = { x: width / 2, y: height / 2, active: false };
       const ring = { x: width / 2, y: height / 2, active: false };
@@ -583,7 +573,7 @@
         if (!telekinesisEnabled) return;
 
         const now = performance.now();
-        if (now - lastExplosionAt < 900) return;
+        if (now - lastExplosionAt < 650) return;
         lastExplosionAt = now;
 
         if (mode === "scatter") {
@@ -958,6 +948,8 @@
           text = "Ладонь: Сборка";
         } else if (data.gesture === "snap") {
           text = "Щелчок: Взрыв";
+        } else if (data.gesture === "pinch") {
+          text = "Готов к щелчку...";
         }
 
         if (label.textContent !== text) {
@@ -1001,7 +993,6 @@
         const label = document.getElementById("gestureLabel");
 
         if (!telekinesisEnabled) {
-          stopMic();
           stopCamera();
           if (mode !== "idle") finishAssemble();
 
@@ -1047,36 +1038,54 @@
       }
 
       function detectSnap(landmarks, now) {
-        if (now < snapUntil) return true;
+        if (now < snapCooldownUntil) return null;
 
-        const distance = Math.hypot(
+        if (isPinched && now - pinchTime > 450) {
+          isPinched = false;
+        }
+
+        const palmSize = Math.hypot(
+          landmarks[0].x - landmarks[9].x,
+          landmarks[0].y - landmarks[9].y
+        );
+        if (palmSize < 0.0001) return null;
+
+        const thumbMiddle = Math.hypot(
           landmarks[4].x - landmarks[12].x,
           landmarks[4].y - landmarks[12].y
-        );
-        const middleDown = !fingerIsUp(landmarks, 12, 10);
+        ) / palmSize;
+        const thumbIndex = Math.hypot(
+          landmarks[4].x - landmarks[8].x,
+          landmarks[4].y - landmarks[8].y
+        ) / palmSize;
+        const pinchRatio = Math.min(thumbMiddle, thumbIndex);
 
-        if (middleDown && distance < 0.045) {
-          snapCloseAt = now;
+        if (pinchRatio < 0.32) {
+          if (!isPinched) {
+            isPinched = true;
+            pinchTime = now;
+            pinchMiddleOffset = landmarks[12].y - landmarks[9].y;
+          }
+          return "pinch";
         }
 
-        if (
-          snapCloseAt &&
-          now - snapCloseAt <= 550 &&
-          middleDown &&
-          distance > 0.11 &&
-          now >= snapCooldownUntil
-        ) {
-          snapUntil = now + 300;
-          snapCooldownUntil = now + 1000;
-          snapCloseAt = 0;
-          return true;
+        if (!isPinched) return null;
+
+        if (now - pinchTime > 450) {
+          isPinched = false;
+          return null;
         }
 
-        if (snapCloseAt && now - snapCloseAt > 550) {
-          snapCloseAt = 0;
+        const currentMiddleOffset = landmarks[12].y - landmarks[9].y;
+        const middleDrop = (currentMiddleOffset - pinchMiddleOffset) / palmSize;
+
+        if (pinchRatio > 0.65 || middleDrop > 0.35) {
+          isPinched = false;
+          snapCooldownUntil = now + 700;
+          return "snap";
         }
 
-        return false;
+        return "pinch";
       }
 
       function classifyGesture(landmarks) {
@@ -1141,9 +1150,13 @@
         if (handsList && handsList.length) {
           const landmarks = handsList[0];
           const palm = palmCenter(landmarks);
-          const gesture = detectSnap(landmarks, now)
-            ? "snap"
-            : classifyGesture(landmarks);
+          const snap = detectSnap(landmarks, now);
+          const gesture =
+            snap === "snap"
+              ? "snap"
+              : snap === "pinch"
+              ? "pinch"
+              : classifyGesture(landmarks);
 
           lastHandSeenAt = now;
 
@@ -1175,7 +1188,7 @@
             console.error("Hand drawing error:", error);
           }
         } else if (now - lastHandSeenAt > HAND_HOLD_MS) {
-          snapCloseAt = 0;
+          isPinched = false;
           handleHandState({ gesture: "none", x: 0.5, y: 0.5, detected: false });
         }
 
@@ -1324,101 +1337,15 @@
 
         cameraStarting = false;
         hand = { x: 0.5, y: 0.5, detected: false, gesture: "none" };
-        snapCloseAt = 0;
-        snapUntil = 0;
+        isPinched = false;
+        pinchTime = 0;
+        pinchMiddleOffset = 0;
         snapCooldownUntil = 0;
 
         const output = document.getElementById("output_canvas");
         if (output) {
           const outputCtx = output.getContext("2d");
           outputCtx.clearRect(0, 0, output.width, output.height);
-        }
-      }
-
-      function stopMic() {
-        micActive = false;
-
-        if (micRaf) {
-          window.cancelAnimationFrame(micRaf);
-          micRaf = null;
-        }
-
-        if (micStream) {
-          micStream.getTracks().forEach((track) => track.stop());
-          micStream = null;
-        }
-
-        if (micContext && micContext.state !== "closed") {
-          micContext.close();
-        }
-        micContext = null;
-        analyser = null;
-
-        const micBtn = document.getElementById("micBtn");
-        if (micBtn) {
-          micBtn.innerHTML = '<i class="bi bi-mic"></i> Включить микрофон';
-        }
-      }
-
-      function micLoop() {
-        if (!micActive || !analyser) return;
-
-        if (!micData || micData.length !== analyser.fftSize) {
-          micData = new Uint8Array(analyser.fftSize);
-        }
-
-        analyser.getByteTimeDomainData(micData);
-
-        let sum = 0;
-        let peak = 0;
-        for (let i = 0; i < micData.length; i++) {
-          const value = (micData[i] - 128) / 128;
-          sum += value * value;
-          const level = Math.abs(value);
-          if (level > peak) peak = level;
-        }
-
-        const rms = Math.sqrt(sum / micData.length);
-        micBaseline = micBaseline * 0.98 + rms * 0.02;
-        const threshold = Math.max(0.16, micBaseline * 3.2 + 0.05);
-
-        if (telekinesisEnabled && hand.detected && peak > threshold) {
-          triggerExplosion(hand.x * width, hand.y * height);
-        }
-
-        micRaf = window.requestAnimationFrame(micLoop);
-      }
-
-      async function toggleMic() {
-        const micBtn = document.getElementById("micBtn");
-
-        if (micActive) {
-          stopMic();
-          return;
-        }
-
-        try {
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          micContext = new (window.AudioContext || window.webkitAudioContext)();
-          if (micContext.state === "suspended") {
-            await micContext.resume();
-          }
-          const source = micContext.createMediaStreamSource(micStream);
-          analyser = micContext.createAnalyser();
-          analyser.fftSize = 512;
-          analyser.smoothingTimeConstant = 0.15;
-          source.connect(analyser);
-          micActive = true;
-          micBaseline = 0.02;
-
-          if (micBtn) {
-            micBtn.innerHTML = '<i class="bi bi-mic-fill"></i> Микрофон включён';
-          }
-          micLoop();
-        } catch (error) {
-          if (micBtn) {
-            micBtn.innerHTML = '<i class="bi bi-mic-mute"></i> Микрофон недоступен';
-          }
         }
       }
 
@@ -1449,9 +1376,6 @@
 
         const cameraBtn = document.getElementById("cameraBtn");
         if (cameraBtn) cameraBtn.addEventListener("click", startCamera);
-
-        const micBtn = document.getElementById("micBtn");
-        if (micBtn) micBtn.addEventListener("click", toggleMic);
 
         const mouseBtn = document.getElementById("mouseBtn");
         if (mouseBtn) mouseBtn.addEventListener("click", toggleMouseControl);

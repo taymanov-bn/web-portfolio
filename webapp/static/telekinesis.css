@@ -192,8 +192,8 @@ body.is-scattered {
   color: var(--muted);
 }
 
-.tk-mic {
-  margin-top: 0.4rem;
+#gestureLabel[data-gesture="pinch"] {
+  color: #fbbf24;
 }
 
 .tk-power {
